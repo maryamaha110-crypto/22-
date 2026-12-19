@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>الرؤية المجهرية – Microscopic Vision 3D</title>
+<meta name="claude:search" content="مجهر افتراضي ثلاثي الأبعاد لطالبات المرحلة الثانوية: تختار الطالبة دواءً (باراسيتامول، إيبوبروفين، أسبرين، سيتريزين) فتدخل من الجزيء إلى الذرة ثم إلى النواة والسحابة الإلكترونية. واجهة زرقاء بأسلوب مختبر مستقبلي مع لعبة «من أنا؟». تُعرف أيضًا بمحاكاة الذرة والمجسم الجزيئي التفاعلي (Three.js).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#4cc3ff;--acc2:#2f7bff;--ink:#dff1ff;--mut:#8fb3e6;--glass:rgba(5,22,58,.74);--line:rgba(76,195,255,.34)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(ellipse at 50% 28%,#0d3280 0%,#05173b 52%,#010612 100%)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font-family:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="مشهد ثلاثي الأبعاد للمجهر الافتراضي"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="reticle" aria-hidden="true"><i></i><b></b></div>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;pointer-events:none;padding:max(8px,env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:6px}
+#hud>*{pointer-events:auto}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:7px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.brand b{font-size:17px;font-weight:800;letter-spacing:.2px}
+.brand span{font-size:12px;color:var(--acc);font-weight:500}
+#steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:5px}
+#steps li{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--mut);transition:.3s}
+#steps li.on{background:var(--acc2);border-color:var(--acc);color:#fff;box-shadow:0 0 12px var(--acc2)}
+#steps li.done{border-color:var(--acc);color:var(--acc)}
+#stepname{font-size:12px;color:var(--acc);font-weight:700;margin-inline-start:4px;min-width:84px}
+#drugbar{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 1px}
+#drugbar::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:.2s}
+.chip small{display:block;font-size:10px;font-weight:500;color:var(--mut);direction:ltr}
+.chip.on{background:linear-gradient(180deg,#2f7bff,#1747b8);border-color:var(--acc);box-shadow:0 0 14px rgba(47,123,255,.7)}
+#mag{align-self:center;display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--mut);background:rgba(3,14,40,.55);border:1px solid var(--line);border-radius:999px;padding:3px 14px}
+#mag b{font-size:15px;color:var(--acc);font-variant-numeric:tabular-nums}
+#reticle{position:fixed;left:0;top:0;width:min(66vmin,480px);aspect-ratio:1;pointer-events:none;opacity:0;transition:opacity .6s;transform:translate(-50%,-50%);will-change:transform}
+#reticle.on{opacity:.75}
+#reticle i{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(76,195,255,.55);animation:spin 40s linear infinite}
+#reticle b{position:absolute;inset:14%;border-radius:50%;border:1px solid rgba(76,195,255,.28);background:
+ linear-gradient(var(--acc),var(--acc)) 50% 0/1px 10px no-repeat,linear-gradient(var(--acc),var(--acc)) 50% 100%/1px 10px no-repeat,
+ linear-gradient(var(--acc),var(--acc)) 0 50%/10px 1px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 50%/10px 1px no-repeat}
+@keyframes spin{to{transform:rotate(360deg)}}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;font-weight:700;color:#cfeaff;background:rgba(4,20,56,.72);border:1px solid var(--line);border-radius:8px;padding:2px 8px;transition:opacity .3s;will-change:transform}
+.lb.n{border-color:#ff8f8f;color:#ffd9d9}
+</style>
+<div id="hud">
+  <header id="top">
+    <div class="brand"><b>الرؤية المجهرية</b><span dir="ltr">Microscopic Vision 3D</span></div>
+    <div style="display:flex;align-items:center">
+      <ol id="steps"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol>
+      <span id="stepname"></span>
+    </div>
+  </header>
+  <nav id="drugbar" aria-label="اختيار الدواء"></nav>
+  <div id="mag"><span>التكبير التقريبي</span><b dir="ltr" id="magv">×1</b></div>
+</div>
+
+<style>
+#bottom{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:6px;padding:0 10px max(8px,env(safe-area-inset-bottom));pointer-events:none}
+#bottom>*{pointer-events:auto}
+#hint{align-self:center;text-align:center;font-size:12.5px;color:var(--mut);background:rgba(3,14,40,.6);border:1px solid var(--line);border-radius:999px;padding:4px 14px;max-width:100%}
+#panel{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);max-height:36vh;overflow:hidden;display:flex;flex-direction:column}
+#phead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;border:0;background:none;color:var(--ink);font-size:15px;font-weight:800;text-align:start;width:100%}
+#phead span.car{color:var(--acc);transition:transform .25s}
+#panel.collapsed #pbody{display:none}
+#panel.collapsed #phead span.car{transform:rotate(180deg)}
+#pbody{overflow-y:auto;padding:0 14px 12px;font-size:13.5px;line-height:1.75;overscroll-behavior:contain}
+#pbody p{margin:6px 0}
+.sub{color:var(--mut);font-size:12px}
+.elhead{display:flex;align-items:center;gap:12px;margin:2px 0 8px}
+.sym{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;background:linear-gradient(160deg,#2f7bff,#0c2d78);border:1px solid var(--acc);box-shadow:0 0 18px rgba(47,123,255,.55)}
+.elhead b{font-size:17px;display:block}
+.elhead span{color:var(--acc);font-size:12.5px;direction:ltr;display:block;text-align:start}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
+.grid>div{background:rgba(47,123,255,.13);border:1px solid rgba(76,195,255,.2);border-radius:10px;padding:5px 9px}
+.grid .wide{grid-column:1/-1}
+.grid dt{font-size:11.5px;color:var(--mut)}
+.grid dd{margin:0;font-weight:800;font-size:15px;color:#fff}
+.grid dd small{font-weight:500;color:var(--mut);font-size:11px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tag{border:1px solid var(--line);background:rgba(47,123,255,.16);border-radius:999px;padding:2px 10px;font-weight:700;font-size:12.5px;direction:ltr}
+button.tag{color:var(--ink);cursor:pointer;font-family:inherit}
+button.tag.on{background:var(--acc2);border-color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+.note{font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px;margin-top:8px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:8px 0}
+.choices button,.clue{border:1px solid var(--line);background:rgba(47,123,255,.2);color:var(--ink);border-radius:10px;padding:8px 6px;font-weight:700;font-size:13px;cursor:pointer}
+.choices button[disabled]{opacity:.45;cursor:default}
+.choices button.ok{background:linear-gradient(180deg,#5fd3ff,#2f9bff);color:#021432;border-color:#bfeaff}
+.choices button.no{background:#16264d;color:#7f93c4;text-decoration:line-through}
+.clue{margin:2px 4px 2px 0}
+.clue.shown{background:rgba(76,195,255,.18);cursor:default}
+.fb{font-weight:800;color:#fff;margin:6px 0}
+</style>
+<div id="bottom">
+  <div id="hint"></div>
+  <aside id="panel">
+    <button id="phead" type="button"><span id="ptitle">لوحة المعلومات</span><span class="car">▾</span></button>
+    <div id="pbody"></div>
+  </aside>
+  <nav id="controls" aria-label="أدوات المجهر">
+    <button class="btn" id="btnBack" type="button">العودة إلى الجزيء</button>
+    <button class="btn" id="btnZoom" type="button">تكبير الذرة</button>
+    <button class="btn" id="btnNucleus" type="button">استكشاف النواة</button>
+    <button class="btn" id="btnCloud" type="button">استكشاف السحابة الإلكترونية</button>
+    <button class="btn" id="btnReset" type="button">إعادة ضبط المشهد</button>
+    <button class="btn game" id="btnGame" type="button">لعبة «من أنا؟»</button>
+  </nav>
+</div>
+<style>
+#controls{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 1px}
+#controls::-webkit-scrollbar{display:none}
+.btn{flex:0 0 auto;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);color:var(--ink);font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(180deg,rgba(47,123,255,.34),rgba(8,36,96,.78));transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn:hover{border-color:var(--acc);box-shadow:0 0 14px rgba(76,195,255,.45)}
+.btn:active{transform:scale(.97)}
+.btn.on{background:linear-gradient(180deg,#2f7bff,#1747b8);border-color:var(--acc)}
+.btn.game{border-style:dashed}
+.btn.dim{opacity:.5}
+@media (min-width:820px){
+  #hud{padding-inline:18px}
+  #bottom{padding-inline:18px}
+  #panel{position:fixed;right:18px;top:128px;width:350px;max-height:calc(100% - 250px)}
+  #hint{align-self:center}
+  #controls{justify-content:center}
+}
+</style>
+
+<div id="toast" role="status"></div>
+<style>
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,10px);background:rgba(4,20,56,.92);border:1px solid var(--acc);border-radius:12px;padding:9px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.3s;max-width:86vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<section id="start">
+  <div class="card">
+    <div class="lens"></div>
+    <h1>الرؤية المجهرية</h1>
+    <h2 dir="ltr">Microscopic Vision 3D</h2>
+    <p>مجهر افتراضي يأخذكِ من جزيء الدواء إلى الذرة، ثم إلى النواة والسحابة الإلكترونية.<br>اختاري دواءً للبدء:</p>
+    <div class="cards" id="startCards"></div>
+  </div>
+</section>
+<style>
+#start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(2,9,28,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;transition:opacity .6s,visibility .6s;overflow-y:auto}
+#start.off{opacity:0;visibility:hidden}
+#start .card{width:min(560px,100%);text-align:center;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:22px 18px;box-shadow:0 0 60px rgba(47,123,255,.35)}
+#start h1{margin:6px 0 0;font-size:30px;font-weight:800}
+#start h2{margin:0 0 10px;font-size:15px;font-weight:500;color:var(--acc)}
+#start p{margin:6px 0 14px;color:var(--mut);font-size:14px;line-height:1.8}
+.lens{width:58px;height:58px;margin:0 auto;border-radius:50%;border:2px solid var(--acc);position:relative;box-shadow:0 0 22px var(--acc2),inset 0 0 18px rgba(47,123,255,.6)}
+.lens::after{content:"";position:absolute;width:5px;height:24px;background:var(--acc);border-radius:3px;right:-6px;bottom:-14px;transform:rotate(-40deg)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dcard{border:1px solid var(--line);background:rgba(47,123,255,.16);color:var(--ink);border-radius:14px;padding:12px 8px;cursor:pointer;transition:.2s;text-align:center}
+.dcard:hover{border-color:var(--acc);box-shadow:0 0 18px rgba(76,195,255,.5);transform:translateY(-2px)}
+.dcard b{display:block;font-size:16px}
+.dcard span{display:block;font-size:12px;color:var(--acc);direction:ltr}
+.dcard em{display:block;font-style:normal;margin-top:4px;font-size:13px;font-weight:700;direction:ltr}
+</style>
+
+<div id="fatal" hidden><div><h2>تعذّر تشغيل المشهد ثلاثي الأبعاد</h2><p>تحتاج التجربة إلى متصفح يدعم WebGL واتصالٍ بالإنترنت لتحميل مكتبة Three.js.</p></div></div>
+<style>
+#fatal{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#020b1f;z-index:50;padding:24px}
+#fatal[hidden]{display:none}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
